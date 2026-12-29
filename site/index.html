@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12093a">
+<meta name="robots" content="noindex">
+<title>Theatre Register Scanner</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="topRow"><span class="brand">Theatre Register Scanner</span><button id="clearBtn" class="wipe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Delete all</button></div>
+    <h1 id="title">Add records</h1>
+    <p id="subtitle"></p>
+    <svg class="trace" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 24H130l10-5 9 5h14l8-21 11 34 9-13h20l12-7 13 7H400"/></svg>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="board" class="card" hidden aria-label="Batch progress">
+    <div class="boardTop"><p id="progressText" role="status"></p>
+      <div><button id="scanBtn" class="btn small">Start scanning</button> <button id="pauseBtn" class="btn small ghost">Pause</button></div></div>
+    <progress id="progress" value="0" max="1"></progress>
+    <details id="allBox"><summary>Show all records</summary>
+    <div id="tiles"></div>
+    <ul class="legend"><li class="queued">Waiting</li><li class="processing">Reading</li><li class="done">Needs check</li><li class="ok">Checked</li><li class="error">Failed</li></ul>
+  <details id="tableBox" class="card"><summary>See all records as a table</summary><div class="tableWrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></details>
+</details>
+  </section>
+
+  <section id="step-add" class="panel">
+    <div id="drop" class="card">
+      <h2>Add your surgical records</h2>
+      <p>Drop photos here, or choose an option. Reading starts by itself.</p>
+      <div class="choices">
+        <button id="takeBtn" class="choice"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><strong>Take photo</strong><span>Use the camera</span></button>
+        <button id="uploadBtn" class="choice"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><strong>Upload photos</strong><span>Up to 100 at once</span></button>
+        <button id="manualBtn" class="choice"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/></svg><strong>Type it in</strong><span>No photo needed</span></button>
+      </div>
+      <input id="fileInput" type="file" accept="image/*" multiple hidden>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+      <div id="camera" hidden>
+        <video id="video" autoplay playsinline muted></video>
+        <div class="actions"><button id="snapBtn" class="btn">Capture</button><button id="closeCamBtn" class="btn ghost">Close camera</button></div>
+      </div>
+    </div>
+    <p class="tip">One record per photo, flat page, good light. Printed text reads best.</p>
+    <button id="toCheck" class="btn next" data-go="check">Next: check records</button>
+  </section>
+
+  <section id="step-check" class="panel" hidden>
+    <div id="emptyCheck" class="card empty"><h2>No records to check</h2><p>Add a photo or type a record first.</p><button class="btn" data-go="add">Add records</button></div>
+    <div id="reviewSection" class="review">
+      <div class="photo card">
+        <button type="button" id="photoBtn" aria-label="Zoom photo"><img id="photo" alt="Scanned record"></button>
+        <p id="noPhoto" class="tip">Typed record, no photo</p>
+        <p id="zoomTip" class="tip">Tap the photo to zoom</p>
+        <details id="rawBox"><summary>Text read from photo</summary><pre id="rawText"></pre></details>
+      </div>
+      <form id="form" class="card" autocomplete="off" novalidate>
+        <div class="formTop"><h2 id="recTitle"></h2><span id="badge"></span></div>
+        <p id="recInfo" class="tip"></p>
+        <div class="parts"><button type="button" data-part="1">1. Patient</button><button type="button" data-part="2">2. Surgery</button></div>
+        <div class="fields" id="part1"><label>Date<input name="date" type="date"></label><label>BHT Number<input name="bht"></label><label class="wide">Name<input name="name"></label><label>Age<input name="age" inputmode="numeric"></label>
+          <label>Sex<select name="sex"><option value=""></option><option>Male</option><option>Female</option></select></label></div>
+        <div class="fields" id="part2" hidden><label class="wide">Nature of Surgery<input name="surgery"></label><label class="wide">Indication<input name="indication"></label><label>Outcome<input name="outcome"></label><label>ICD 10 Classification<input name="icd10"></label></div>
+        <button type="submit" id="okBtn" class="btn next">Next: surgery details</button>
+        <div class="actions between">
+          <button type="button" id="prevBtn" class="btn ghost small">Previous record</button>
+          <button type="button" id="nextBtn" class="btn ghost small">Skip record</button>
+        </div>
+        <div class="actions between">
+          <button type="button" id="rescanBtn" class="link">Read photo again</button>
+          <button type="button" id="deleteBtn" class="link danger">Delete record</button>
+        </div>
+      </form>
+    </div>
+    <button id="toSave" class="btn next alt" data-go="save">Next: save checked records</button>
+  </section>
+
+  <section id="step-save" class="panel" hidden>
+    <p id="saveSummary" class="summary"></p>
+    <div id="destMenu">
+      <button class="dest" data-dest="sheet"><strong>Google Sheet</strong><span>Send online. Deleted from this phone once added.</span></button>
+      <button class="dest" data-dest="xlsx"><strong>Your Excel file</strong><span>Add to a copy of your workbook.</span></button>
+      <button class="dest" data-dest="csv"><strong>CSV file</strong><span>Simple download.</span></button>
+    </div>
+
+      <div class="card dpanel" id="dest-csv" hidden><h2>CSV file</h2><p>The simplest choice. Opens in Excel or Google Sheets.</p><button id="csvBtn" class="btn wideBtn">Download CSV</button></div>
+      <div class="card dpanel" id="dest-xlsx" hidden><h2>Your Excel file</h2><p>Adds checked records to a copy. Your original is not changed.</p>
+        <label>Choose your .xlsx file<input id="xlsxInput" type="file" accept=".xlsx"></label>
+        <button id="xlsxBtn" class="btn wideBtn">Download updated copy</button></div>
+      <div class="card dpanel" id="dest-sheet" hidden><h2>Google Sheet</h2><p>Adds checked records to your online sheet.</p>
+        <label>Sheet link<input id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+        <label>Sheet passcode<input id="secret" type="password"></label>
+        <button id="sheetBtn" class="btn wideBtn">Add to Google Sheet</button></div>
+    
+    <button id="destBack" class="btn ghost next" hidden>Back to save options</button>
+  </section>
+</main>
+<nav aria-label="Go to task">
+  <button class="step" data-step="add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span><small id="addCount"></small></button>
+  <button class="step" data-step="check"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><span>Check</span><small id="checkCount"></small></button>
+  <button class="step" data-step="save"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><span>Save</span><small id="saveCount"></small></button>
+</nav>
+<dialog id="ask"><form method="dialog"><h2 id="askTitle"></h2><p id="askText"></p><button value="yes" id="askYes" class="btn next"></button><button value="no" class="btn ghost next">Keep them</button></form></dialog>
+<div id="saveMsg" role="status" aria-live="polite"></div>
+<script src="vendor/exceljs.min.js"></script>
+<script src="vendor/tesseract.min.js"></script>
+<script src="ocr.js"></script>
+<script src="export.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
